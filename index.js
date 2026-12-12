@@ -311,12 +311,48 @@ function loose(text) {
     .replace(/[^\u4e00-\u9fffa-z0-9]+/g, '');
 }
 
-function sameTitle(want, got) {
-  return !!want && !!got && (got.includes(want) || want.includes(got));
+const VERSION_MARKERS = [
+  /伴奏/, /纯音乐/, /翻唱/, /\bcover\b/, /\bdj\b/, /\bremix\b/, /片段/, /铃声/,
+  /试听/, /钢琴版/, /吉他版/, /现场版/, /\blive\b/, /instrumental/, /karaoke/,
+  /伴唱/, /女声版/, /男声版/, /童声版/, /降调/, /升调/, /抖音版/, /热播版/,
+];
+
+function markers(text) {
+  const raw = String(text || '').toLowerCase();
+  return VERSION_MARKERS.filter((re) => re.test(raw)).map(String);
+}
+
+function sameArtists(want, got) {
+  const split = (list) =>
+    (list || [])
+      .flatMap((item) => String(item?.name ?? item ?? '').split(/[&＆,，、/;；]/))
+      .map(loose)
+      .filter(Boolean);
+  const w = split(want);
+  const g = split(got);
+  if (!w.length || !g.length) return false;
+  return w.some((a) => g.some((b) => a === b || a.includes(b) || b.includes(a)));
 }
 
 /**
- * When a source cannot serve its own track, the same title is looked up on
+ * A fallback candidate must be the same recording, not just the same title:
+ * exact normalized title, at least one shared artist, a duration within eight
+ * seconds, and no version marker (伴奏, cover, DJ edit…) the original lacks.
+ */
+function sameTrack(want, candidate) {
+  if (!want?.name || !candidate?.name) return false;
+  if (loose(want.name) !== loose(candidate.name)) return false;
+  if (!sameArtists(want.artists, candidate.artists)) return false;
+  if (want.duration && candidate.duration && Math.abs(want.duration - candidate.duration) > 8000) {
+    return false;
+  }
+  const wanted = markers(want.name);
+  const found = markers(candidate.name);
+  return wanted.length === found.length && wanted.every((marker) => found.includes(marker));
+}
+
+/**
+ * When a source cannot serve its own track, the same recording is looked up on
  * Kuwo and then QQ Music. Both are searched through their public endpoints and
  * verified before being returned.
  */
@@ -324,12 +360,11 @@ async function playElsewhere(track, quality, exclude) {
   if (!track?.name) return null;
   const query = [track.name, track.artists?.[0]?.name].filter(Boolean).join(' ').trim();
   if (!query) return null;
-  const want = loose(track.name);
 
   if (exclude !== 'kw') {
     const list = await bounded(kw.search(query, 6), 6000).catch(() => []);
     for (const candidate of list) {
-      if (!sameTitle(want, loose(candidate.name))) continue;
+      if (!sameTrack(track, candidate)) continue;
       try {
         return await streamKuwo(candidate.id.slice(3), quality);
       } catch {
@@ -341,7 +376,7 @@ async function playElsewhere(track, quality, exclude) {
   if (exclude !== 'qq' && enabled('qq')) {
     const list = await bounded(qq.search(query, 6), 6000).catch(() => []);
     for (const candidate of list) {
-      if (!sameTitle(want, loose(candidate.name))) continue;
+      if (!sameTrack(track, candidate)) continue;
       try {
         return await qq.stream(candidate.id, quality);
       } catch {

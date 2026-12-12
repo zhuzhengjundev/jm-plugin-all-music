@@ -44,7 +44,7 @@ https://github.com/zhuzhengjundev/jm-plugin-all-music
 ## Settings
 
 - **Quality**: follow the player / lossless / 320 kbps / 128 kbps. Sources fall back automatically.
-- **Cross-source fallback**: when a source fails, look the same title up on Kuwo and then QQ Music. On by default.
+- **Cross-source fallback**: when a source fails, look the same recording up on Kuwo and then QQ Music: a candidate must share an artist, be within eight seconds of the original, and carry the same version markers. On by default.
 - **Per-source switches**: each source can be removed from search results individually.
 - **Skip pre-playback check**: troubleshooting only.
 
