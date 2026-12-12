@@ -126,14 +126,6 @@ function enabled(scheme) {
   }
 }
 
-function fallbackEnabled() {
-  try {
-    return host.setting('fallback') !== 'off';
-  } catch {
-    return true;
-  }
-}
-
 // ───────────── Discovery ─────────────
 
 export async function home() {
@@ -302,117 +294,15 @@ export const liked = ({ offset = 0 }) => store.likedPage(offset);
 export const isLiked = ({ ids }) => store.isLiked(ids);
 export const like = ({ id, on }) => store.setLiked(id, on);
 
-// ───────────── Cross-source playback fallback ─────────────
-
-function loose(text) {
-  return String(text || '')
-    .toLowerCase()
-    .replace(/[（(\[【].*?[）)\]】]/g, '')
-    .replace(/[^\u4e00-\u9fffa-z0-9]+/g, '');
-}
-
-const VERSION_MARKERS = [
-  /伴奏/, /纯音乐/, /翻唱/, /\bcover\b/, /\bdj\b/, /\bremix\b/, /片段/, /铃声/,
-  /试听/, /钢琴版/, /吉他版/, /现场版/, /\blive\b/, /instrumental/, /karaoke/,
-  /伴唱/, /女声版/, /男声版/, /童声版/, /降调/, /升调/, /抖音版/, /热播版/,
-];
-
-function markers(text) {
-  const raw = String(text || '').toLowerCase();
-  return VERSION_MARKERS.filter((re) => re.test(raw)).map(String);
-}
-
-function sameArtists(want, got) {
-  const split = (list) =>
-    (list || [])
-      .flatMap((item) => String(item?.name ?? item ?? '').split(/[&＆,，、/;；]/))
-      .map(loose)
-      .filter(Boolean);
-  const w = split(want);
-  const g = split(got);
-  if (!w.length || !g.length) return false;
-  return w.some((a) => g.some((b) => a === b || a.includes(b) || b.includes(a)));
-}
-
-/**
- * A fallback candidate must be the same recording, not just the same title:
- * exact normalized title, at least one shared artist, a duration within eight
- * seconds, and no version marker (伴奏, cover, DJ edit…) the original lacks.
- */
-function sameTrack(want, candidate) {
-  if (!want?.name || !candidate?.name) return false;
-  if (loose(want.name) !== loose(candidate.name)) return false;
-  if (!sameArtists(want.artists, candidate.artists)) return false;
-  if (want.duration && candidate.duration && Math.abs(want.duration - candidate.duration) > 8000) {
-    return false;
-  }
-  const wanted = markers(want.name);
-  const found = markers(candidate.name);
-  return wanted.length === found.length && wanted.every((marker) => found.includes(marker));
-}
-
-/**
- * When a source cannot serve its own track, the same recording is looked up on
- * Kuwo and then QQ Music. Both are searched through their public endpoints and
- * verified before being returned.
- */
-async function playElsewhere(track, quality, exclude) {
-  if (!track?.name) return null;
-  const query = [track.name, track.artists?.[0]?.name].filter(Boolean).join(' ').trim();
-  if (!query) return null;
-
-  if (exclude !== 'kw') {
-    const list = await bounded(kw.search(query, 6), 6000).catch(() => []);
-    for (const candidate of list) {
-      if (!sameTrack(track, candidate)) continue;
-      try {
-        return await streamKuwo(candidate.id.slice(3), quality);
-      } catch {
-        // Try the next candidate.
-      }
-    }
-  }
-
-  if (exclude !== 'qq' && enabled('qq')) {
-    const list = await bounded(qq.search(query, 6), 6000).catch(() => []);
-    for (const candidate of list) {
-      if (!sameTrack(track, candidate)) continue;
-      try {
-        return await qq.stream(candidate.id, quality);
-      } catch {
-        // Try the next candidate.
-      }
-    }
-  }
-  return null;
-}
-
 // ───────────── Playback ─────────────
 
 async function play(id, quality) {
   const [scheme, rest] = split(id);
-  const track = store.trackById(id);
-
-  if (scheme === 'ne') {
-    try {
-      return await streamNetease(rest, quality);
-    } catch (e) {
-      const fallback = fallbackEnabled() ? await playElsewhere(track, quality, 'ne') : null;
-      if (fallback) return fallback;
-      throw e;
-    }
-  }
+  if (scheme === 'ne') return streamNetease(rest, quality);
   if (scheme === 'kw') return streamKuwo(rest, quality);
-
   const source = SOURCES[scheme];
   if (!source) throw unavailable('未知音源');
-  try {
-    return await source.stream(id, quality, track);
-  } catch (e) {
-    const fallback = fallbackEnabled() ? await playElsewhere(track, quality, scheme) : null;
-    if (fallback) return fallback;
-    throw e;
-  }
+  return source.stream(id, quality, store.trackById(id));
 }
 
 export async function stream({ id, quality }) {

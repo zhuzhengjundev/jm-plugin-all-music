@@ -4,7 +4,7 @@
 
 A community plugin for [YesPlayMusic](https://github.com/qier222/YesPlayMusic) 3.0.0 and later. Not an official plugin.
 
-The catalog (home, Discover, albums, artists, playlists, lyrics) comes from NetEase Cloud Music's anonymous endpoints and needs no sign-in. Track search starts with NetEase and then merges results from Migu, Qianqian, Kugou, QQ, Qishui, Bilibili, StreetVoice, 5sing and Bodian; each result plays from its own source. When a source cannot provide a URL, the same title is looked up on Kuwo and then QQ Music (configurable).
+The catalog (home, Discover, albums, artists, playlists, lyrics) comes from NetEase Cloud Music's anonymous endpoints and needs no sign-in. Track search starts with NetEase and then merges results from Migu, Qianqian, Kugou, QQ, Qishui, Bilibili, StreetVoice, 5sing and Bodian; each result plays from its own source and is never substituted with another source's track; when that source has no URL, playback reports it unavailable.
 
 The source list follows the domestic sources in [musicdl](https://github.com/CharlesPikachu/musicdl). Every protocol is reimplemented for the QuickJS plugin runtime; Python is not required.
 
@@ -44,7 +44,6 @@ https://github.com/zhuzhengjundev/jm-plugin-all-music
 ## Settings
 
 - **Quality**: follow the player / lossless / 320 kbps / 128 kbps. Sources fall back automatically.
-- **Cross-source fallback**: when a source fails, look the same recording up on Kuwo and then QQ Music: a candidate must share an artist, be within eight seconds of the original, and carry the same version markers. On by default.
 - **Per-source switches**: each source can be removed from search results individually.
 - **Skip pre-playback check**: troubleshooting only.
 
