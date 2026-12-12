@@ -1,7 +1,7 @@
 {
   "id": "zhuzhengjun.jm-plugin-all-music",
   "name": "jm-plugin-all-music",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "网易云做目录，搜索合并咪咕、千千、酷狗、QQ、汽水、B站、街声、5sing、波点等国内音源；播放失败时自动按歌名跨源兜底。免登录。",
   "author": {
     "name": "zhuzhengjundev"

@@ -137,17 +137,94 @@ function fallbackEnabled() {
 // ───────────── Discovery ─────────────
 
 export async function home() {
-  const browse = await ne.home();
-  for (const section of browse.sections) {
+  const data = await ne.home();
+  for (const section of data.sections) {
     if (section.tracks) store.indexTracks(section.tracks);
   }
   return {
-    sections: browse.sections.map((section) => ({
+    sections: data.sections.map((section) => ({
       ...section,
       title: section.title ? host.t(section.title) : undefined,
     })),
   };
 }
+
+// ───────────── Discover ─────────────
+
+const DISCOVER_TABS = [
+  ['精选', 'feature'],
+  ['歌单广场', 'square'],
+  ['排行榜', 'chart'],
+  ['最新专辑', 'new-albums'],
+];
+
+const SQUARE_CATEGORIES = [
+  '全部', '华语', '欧美', '流行', '摇滚', '民谣',
+  '电子', '说唱', '轻音乐', '爵士', '古典', '影视原声',
+];
+
+function discoverTabs(active) {
+  return DISCOVER_TABS.map(([title, page]) => ({
+    title: host.t(title),
+    page,
+    selected: page === active,
+  }));
+}
+
+export async function browse({ page = '' }) {
+  const target = String(page || 'feature');
+
+  if (target === 'square' || target.startsWith('square:')) {
+    const at = target.indexOf(':');
+    const cat = at < 0 ? '全部' : target.slice(at + 1) || '全部';
+    const [hot, best] = await Promise.all([
+      ne.squarePlaylists(cat, 48).catch(() => []),
+      ne.highQualityPlaylists(cat, 12).catch(() => []),
+    ]);
+    const chips = SQUARE_CATEGORIES.map((name) => ({
+      title: host.t(name),
+      page: `square:${name}`,
+      selected: name === cat,
+    }));
+    const sections = [];
+    if (best.length) sections.push({ title: host.t('精品歌单'), style: 'shelf', playlists: best });
+    if (hot.length) sections.push({ title: '', style: 'grid', playlists: hot });
+    return { title: host.t('歌单广场'), tabs: discoverTabs('square'), filters: [chips], sections };
+  }
+
+  if (target === 'chart') {
+    const groups = await ne.chartGroups().catch(() => []);
+    const sections = groups.map((group) => ({
+      title: group.name,
+      style: group.displayType === 'TOP_3' ? 'charts' : 'grid',
+      playlists: group.playlists,
+    }));
+    return { title: host.t('排行榜'), tabs: discoverTabs('chart'), sections };
+  }
+
+  if (target === 'new-albums') {
+    const albums = await ne.newAlbums(24).catch(() => []);
+    return {
+      title: host.t('最新专辑'),
+      tabs: discoverTabs('new-albums'),
+      sections: albums.length ? [{ style: 'grid', albums }] : [],
+    };
+  }
+
+  const [lists, songs, tops] = await Promise.all([
+    ne.recommendedPlaylists(12).catch(() => []),
+    ne.newSongs(10).catch(() => []),
+    ne.topPlaylists(6).catch(() => []),
+  ]);
+  store.indexTracks(songs);
+  const sections = [];
+  if (lists.length) sections.push({ title: host.t('推荐歌单'), style: 'shelf', playlists: lists });
+  if (songs.length) sections.push({ title: host.t('新歌速递'), style: 'songs', tracks: songs });
+  if (tops.length) sections.push({ title: host.t('排行榜'), style: 'shelf', playlists: tops });
+  return { title: host.t('精选'), tabs: discoverTabs('feature'), sections };
+}
+
+// ───────────── Search ─────────────
 
 export async function search({ query, kind = 'tracks', offset = 0 }) {
   const text = String(query || '').trim();

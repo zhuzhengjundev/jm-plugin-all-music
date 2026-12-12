@@ -4,7 +4,7 @@
 
 A community plugin for [YesPlayMusic](https://github.com/qier222/YesPlayMusic) 3.0.0 and later. Not an official plugin.
 
-The catalog (home, albums, artists, playlists, lyrics) comes from NetEase Cloud Music's anonymous endpoints and needs no sign-in. Track search starts with NetEase and then merges results from Migu, Qianqian, Kugou, QQ, Qishui, Bilibili, StreetVoice, 5sing and Bodian; each result plays from its own source. When a source cannot provide a URL, the same title is looked up on Kuwo and then QQ Music (configurable).
+The catalog (home, Discover, albums, artists, playlists, lyrics) comes from NetEase Cloud Music's anonymous endpoints and needs no sign-in. Track search starts with NetEase and then merges results from Migu, Qianqian, Kugou, QQ, Qishui, Bilibili, StreetVoice, 5sing and Bodian; each result plays from its own source. When a source cannot provide a URL, the same title is looked up on Kuwo and then QQ Music (configurable).
 
 The source list follows the domestic sources in [musicdl](https://github.com/CharlesPikachu/musicdl). Every protocol is reimplemented for the QuickJS plugin runtime; Python is not required.
 
@@ -23,6 +23,15 @@ The source list follows the domestic sources in [musicdl](https://github.com/Cha
 | StreetVoice | ✅ | HLS | ✅ | Mostly independent artists |
 | 5sing | ✅ | ✅ | ✅ | Plays only tracks the uploader left public |
 | Bodian | ✅ | signed Bodian API | ✅ | Needs `freeSign`, cached with the search result |
+
+## Discover
+
+The Discover page is built from NetEase's anonymous endpoints and needs no sign-in:
+
+- **Featured**: recommended playlists, new songs and charts.
+- **Playlists**: browse by category (all, Chinese, Western, pop, rock, folk, electronic, hip-hop, easy listening, jazz, classical, soundtracks), plus a best-playlists shelf.
+- **Charts**: every NetEase chart; open one for its full playlist.
+- **New albums**: a grid of recent releases.
 
 ## Install
 
